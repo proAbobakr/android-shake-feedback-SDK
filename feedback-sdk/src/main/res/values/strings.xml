@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Feedback SDK</string>
+    <string name="feedback_title">Send Feedback</string>
+    <string name="feedback_subtitle">We\'d love to hear from you! Please describe your issue or suggestion.</string>
+    <string name="feedback_type_hint">Feedback Type</string>
+    <string name="feedback_hint">Describe your feedback</string>
+    <string name="email_hint">Email (Optional)</string>
+    <string name="submit">Submit</string>
+    <string name="cancel">Cancel</string>
+
+    <string-array name="feedback_types">
+        <item>Bug Report</item>
+        <item>Feature Request</item>
+        <item>General Feedback</item>
+        <item>Question</item>
+    </string-array>
+</resources>
