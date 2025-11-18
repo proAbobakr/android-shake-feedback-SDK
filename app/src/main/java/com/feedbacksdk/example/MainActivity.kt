@@ -11,7 +11,11 @@ import androidx.core.content.ContextCompat
 import com.feedbacksdk.FeedbackData
 import com.feedbacksdk.FeedbackListener
 import com.feedbacksdk.FeedbackSDK
+import com.feedbacksdk.enableBehaviorTracking
+import com.feedbacksdk.trackValidation
+import com.feedbacksdk.Validators
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
 
 class MainActivity : AppCompatActivity(), FeedbackListener {
 
@@ -31,10 +35,21 @@ class MainActivity : AppCompatActivity(), FeedbackListener {
         // Initialize Feedback SDK
         initializeFeedbackSDK()
 
+        // Enable automatic behavior tracking for this activity
+        enableBehaviorTracking()
+
         // Setup manual feedback button
         findViewById<MaterialButton>(R.id.btnManualFeedback).setOnClickListener {
             feedbackSDK.showFeedbackForm("manual")
         }
+
+        // Setup behavior insights button
+        findViewById<MaterialButton>(R.id.btnBehaviorInsights).setOnClickListener {
+            showBehaviorInsights()
+        }
+
+        // Setup demo input fields with validation tracking
+        setupInputValidationDemo()
     }
 
     private fun initializeFeedbackSDK() {
@@ -42,7 +57,56 @@ class MainActivity : AppCompatActivity(), FeedbackListener {
         feedbackSDK.initialize(this, this)
         feedbackSDK.start()
 
-        Toast.makeText(this, "Feedback SDK initialized. Try shaking or taking a screenshot!", Toast.LENGTH_LONG).show()
+        // Enable behavior detection
+        feedbackSDK.setBehaviorDetectionEnabled(true)
+
+        // Configure behavior detection thresholds
+        feedbackSDK.configureBehaviorDetection(
+            longScreenTimeMs = 60_000L, // 1 minute for demo purposes
+            inputFailureThreshold = 3,
+            inputFailureWindowMs = 30_000L
+        )
+
+        Toast.makeText(this,
+            "Feedback SDK initialized with behavior detection!\nTry shaking, taking a screenshot, or making validation errors!",
+            Toast.LENGTH_LONG).show()
+    }
+
+    private fun setupInputValidationDemo() {
+        // Demo: Track email validation
+        findViewById<TextInputEditText>(R.id.etEmailDemo)?.trackValidation(
+            fieldId = "email_demo",
+            validator = Validators.email()
+        )
+
+        // Demo: Track name validation (minimum 3 characters)
+        findViewById<TextInputEditText>(R.id.etNameDemo)?.trackValidation(
+            fieldId = "name_demo",
+            validator = Validators.minLength(3, "Name")
+        )
+
+        // Demo: Track age validation (must be numeric)
+        findViewById<TextInputEditText>(R.id.etAgeDemo)?.trackValidation(
+            fieldId = "age_demo",
+            validator = Validators.numeric("Age")
+        )
+    }
+
+    private fun showBehaviorInsights() {
+        val insights = feedbackSDK.getBehaviorInsights()
+        if (insights != null) {
+            val message = """
+                Behavior Insights:
+                - Screens visited: ${insights.totalScreensVisited}
+                - Input failures: ${insights.totalInputFailures}
+                - Current screen: ${insights.currentScreen ?: "None"}
+            """.trimIndent()
+
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            println(message)
+        } else {
+            Toast.makeText(this, "No behavior data available yet", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun requestPermissions() {

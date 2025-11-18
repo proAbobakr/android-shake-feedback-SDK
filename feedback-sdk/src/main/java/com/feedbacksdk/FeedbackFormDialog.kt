@@ -19,14 +19,17 @@ class FeedbackFormDialog : DialogFragment() {
 
     private var feedbackListener: FeedbackListener? = null
     private var triggerSource: String = "unknown"
+    private var promptMessage: String? = null
 
     companion object {
         private const val ARG_TRIGGER_SOURCE = "trigger_source"
+        private const val ARG_PROMPT_MESSAGE = "prompt_message"
 
-        fun newInstance(triggerSource: String): FeedbackFormDialog {
+        fun newInstance(triggerSource: String, promptMessage: String? = null): FeedbackFormDialog {
             return FeedbackFormDialog().apply {
                 arguments = Bundle().apply {
                     putString(ARG_TRIGGER_SOURCE, triggerSource)
+                    putString(ARG_PROMPT_MESSAGE, promptMessage)
                 }
             }
         }
@@ -35,6 +38,7 @@ class FeedbackFormDialog : DialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         triggerSource = arguments?.getString(ARG_TRIGGER_SOURCE) ?: "unknown"
+        promptMessage = arguments?.getString(ARG_PROMPT_MESSAGE)
         setStyle(STYLE_NORMAL, android.R.style.Theme_Material_Light_Dialog_NoActionBar_MinWidth)
     }
 
@@ -59,6 +63,11 @@ class FeedbackFormDialog : DialogFragment() {
         val feedbackTypes = resources.getStringArray(R.array.feedback_types)
         val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, feedbackTypes)
         actvFeedbackType.setAdapter(adapter)
+
+        // Pre-fill or show prompt message if provided
+        promptMessage?.let { message ->
+            etFeedback.hint = message
+        }
 
         btnSubmit.setOnClickListener {
             val feedbackType = actvFeedbackType.text.toString()
