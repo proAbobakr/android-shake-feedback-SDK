@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
+import com.feedbacksdk.theme.FeedbackThemeConfig
 import java.lang.ref.WeakReference
 
 /**
@@ -15,9 +16,11 @@ class FeedbackSDK private constructor() {
     private var screenshotDetector: ScreenshotDetector? = null
     private var feedbackListener: FeedbackListener? = null
     private var activityRef: WeakReference<FragmentActivity>? = null
+    private var themeConfig: FeedbackThemeConfig = FeedbackThemeConfig.Default
     private var isShakeEnabled = true
     private var isScreenshotEnabled = true
     private var isInitialized = false
+    private var useComposeUI = true
 
     companion object {
         private const val TAG = "FeedbackSDK"
@@ -40,8 +43,15 @@ class FeedbackSDK private constructor() {
      *
      * @param activity The FragmentActivity to use for displaying dialogs
      * @param listener Callback listener for feedback events
+     * @param themeConfig Optional theme configuration for the feedback form (defaults to Material 3 theme)
+     * @param useComposeUI Whether to use Compose UI (true) or legacy XML UI (false). Defaults to true.
      */
-    fun initialize(activity: FragmentActivity, listener: FeedbackListener? = null) {
+    fun initialize(
+        activity: FragmentActivity,
+        listener: FeedbackListener? = null,
+        themeConfig: FeedbackThemeConfig = FeedbackThemeConfig.Default,
+        useComposeUI: Boolean = true
+    ) {
         if (isInitialized) {
             Log.w(TAG, "SDK already initialized")
             return
@@ -49,6 +59,8 @@ class FeedbackSDK private constructor() {
 
         this.activityRef = WeakReference(activity)
         this.feedbackListener = listener
+        this.themeConfig = themeConfig
+        this.useComposeUI = useComposeUI
 
         // Initialize shake detector
         shakeDetector = ShakeDetector(activity).apply {
@@ -135,15 +147,39 @@ class FeedbackSDK private constructor() {
     fun showFeedbackForm(triggerSource: String = "manual") {
         activityRef?.get()?.let { activity ->
             if (!activity.isFinishing && !activity.isDestroyed) {
-                val dialog = FeedbackFormDialog.newInstance(triggerSource)
-                feedbackListener?.let { listener ->
-                    dialog.setFeedbackListener(listener)
+                if (useComposeUI) {
+                    val dialog = FeedbackFormComposeDialog.newInstance(triggerSource, themeConfig)
+                    feedbackListener?.let { listener ->
+                        dialog.setFeedbackListener(listener)
+                    }
+                    dialog.show(activity.supportFragmentManager, "FeedbackComposeDialog")
+                } else {
+                    val dialog = FeedbackFormDialog.newInstance(triggerSource)
+                    feedbackListener?.let { listener ->
+                        dialog.setFeedbackListener(listener)
+                    }
+                    dialog.show(activity.supportFragmentManager, "FeedbackDialog")
                 }
-                dialog.show(activity.supportFragmentManager, "FeedbackDialog")
             }
         } ?: run {
             Log.e(TAG, "Activity reference is null or destroyed")
         }
+    }
+
+    /**
+     * Update the theme configuration
+     * This will apply to new dialogs shown after this call
+     */
+    fun setThemeConfig(config: FeedbackThemeConfig) {
+        this.themeConfig = config
+        Log.d(TAG, "Theme configuration updated")
+    }
+
+    /**
+     * Get the current theme configuration
+     */
+    fun getThemeConfig(): FeedbackThemeConfig {
+        return themeConfig
     }
 
     /**

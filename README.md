@@ -6,10 +6,13 @@ A powerful and easy-to-use Android SDK that automatically displays a feedback fo
 
 - **Shake Detection**: Automatically detects when users shake their device
 - **Screenshot Detection**: Monitors when users take screenshots
-- **Beautiful Feedback Form**: Material Design feedback dialog with customizable options
+- **Material 3 Compose UI**: Modern Jetpack Compose-based feedback form with Material 3 design
+- **Customizable Theming**: Full Material 3 theme customization with default themes included
+- **Dark Mode Support**: Built-in support for light and dark themes
 - **Easy Integration**: Simple API with minimal setup required
-- **Customizable**: Enable/disable features, customize feedback types
+- **Flexible Configuration**: Enable/disable features, customize feedback types, and choose between Compose or XML UI
 - **Lifecycle Aware**: Properly handles Android activity lifecycle
+- **Backward Compatible**: Legacy XML-based UI available for compatibility
 
 ## Installation
 
@@ -40,6 +43,8 @@ The SDK requires the following permissions (already included in the SDK manifest
 
 ### 1. Initialize the SDK
 
+#### Basic Setup (Default Material 3 Theme)
+
 In your `Activity`:
 
 ```kotlin
@@ -55,9 +60,81 @@ class MainActivity : AppCompatActivity(), FeedbackListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Initialize the SDK
+        // Initialize the SDK with default Material 3 theme
         feedbackSDK = FeedbackSDK.getInstance()
         feedbackSDK.initialize(this, this)
+        feedbackSDK.start()
+    }
+
+    override fun onFeedbackSubmitted(feedback: FeedbackData) {
+        // Handle feedback submission
+        println("Feedback: ${feedback.message}")
+        println("Type: ${feedback.type}")
+        println("Triggered by: ${feedback.triggerSource}") // "shake", "screenshot", or "manual"
+
+        // Send feedback to your backend
+        sendToBackend(feedback)
+    }
+
+    override fun onFeedbackCancelled() {
+        // User cancelled the feedback form
+        println("Feedback cancelled")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        feedbackSDK.start()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        feedbackSDK.stop()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        feedbackSDK.destroy()
+    }
+}
+```
+
+#### With Custom Theme
+
+```kotlin
+import com.feedbacksdk.theme.FeedbackThemeConfig
+import com.feedbacksdk.theme.ThemeExamples
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Option 1: Use a predefined theme
+        feedbackSDK = FeedbackSDK.getInstance()
+        feedbackSDK.initialize(
+            activity = this,
+            themeConfig = ThemeExamples.BrandLightTheme,
+            listener = feedbackListener
+        )
+
+        // Option 2: Create a custom theme
+        val customTheme = FeedbackThemeConfig(
+            colorScheme = lightColorScheme(
+                primary = Color(0xFF1976D2),        // Your brand color
+                onPrimary = Color.White,
+                secondary = Color(0xFFFF5722),
+                background = Color(0xFFFAFAFA),
+            )
+        )
+
+        feedbackSDK.initialize(
+            activity = this,
+            themeConfig = customTheme,
+            listener = feedbackListener
+        )
+
         feedbackSDK.start()
     }
 
@@ -125,6 +202,76 @@ private fun requestPermissions() {
 
 ## Advanced Usage
 
+### Custom Theming
+
+#### Using Predefined Themes
+
+The SDK includes several predefined themes:
+
+```kotlin
+import com.feedbacksdk.theme.ThemeExamples
+
+// Available predefined themes:
+feedbackSDK.initialize(this, themeConfig = ThemeExamples.BrandLightTheme)
+feedbackSDK.initialize(this, themeConfig = ThemeExamples.BrandDarkTheme)
+feedbackSDK.initialize(this, themeConfig = ThemeExamples.PurpleTealTheme)
+feedbackSDK.initialize(this, themeConfig = ThemeExamples.GreenNatureTheme)
+feedbackSDK.initialize(this, themeConfig = ThemeExamples.HighContrastTheme)
+feedbackSDK.initialize(this, themeConfig = ThemeExamples.WarmTheme)
+```
+
+#### Dynamic Theme Changes
+
+```kotlin
+// Update theme at runtime
+val isDarkMode = resources.configuration.uiMode and
+                 Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+if (isDarkMode) {
+    feedbackSDK.setThemeConfig(ThemeExamples.BrandDarkTheme)
+} else {
+    feedbackSDK.setThemeConfig(ThemeExamples.BrandLightTheme)
+}
+```
+
+#### Creating Custom Themes
+
+```kotlin
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import com.feedbacksdk.theme.FeedbackThemeConfig
+
+// Light theme
+val myLightTheme = FeedbackThemeConfig(
+    colorScheme = lightColorScheme(
+        primary = Color(0xFF6200EE),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFBB86FC),
+        secondary = Color(0xFF03DAC6),
+        background = Color(0xFFFFFBFE),
+        surface = Color.White,
+        onSurface = Color(0xFF1C1B1F),
+    ),
+    useDarkTheme = false
+)
+
+// Dark theme
+val myDarkTheme = FeedbackThemeConfig(
+    colorScheme = darkColorScheme(
+        primary = Color(0xFFBB86FC),
+        onPrimary = Color(0xFF3700B3),
+        background = Color(0xFF121212),
+        surface = Color(0xFF1E1E1E),
+        onSurface = Color(0xFFE6E1E5),
+    ),
+    useDarkTheme = true
+)
+
+feedbackSDK.initialize(this, themeConfig = myLightTheme)
+```
+
+For more theme customization examples, see [USAGE_EXAMPLES.md](USAGE_EXAMPLES.md).
+
 ### Enable/Disable Features
 
 You can selectively enable or disable shake and screenshot detection:
@@ -149,6 +296,18 @@ You can also show the feedback form manually:
 findViewById<Button>(R.id.btnFeedback).setOnClickListener {
     feedbackSDK.showFeedbackForm("manual")
 }
+```
+
+### Using Legacy XML UI
+
+If you prefer the legacy XML-based UI instead of Compose:
+
+```kotlin
+feedbackSDK.initialize(
+    activity = this,
+    listener = feedbackListener,
+    useComposeUI = false  // Use XML-based UI instead of Compose
+)
 ```
 
 ### Update Activity Reference
@@ -229,15 +388,32 @@ The SDK includes a complete example app demonstrating all features. See the `app
 - Android SDK 21 (Lollipop) or higher
 - Kotlin 1.9.0 or higher
 - AndroidX libraries
+- Jetpack Compose (for Material 3 UI)
+- Material 3 components
 
 ## Architecture
 
-The SDK consists of four main components:
+The SDK consists of the following main components:
 
 1. **ShakeDetector**: Uses device accelerometer to detect shake gestures
 2. **ScreenshotDetector**: Monitors MediaStore for new screenshots
-3. **FeedbackFormDialog**: Material Design dialog for collecting feedback
-4. **FeedbackSDK**: Main SDK class that coordinates all components
+3. **FeedbackFormComposeDialog**: Material 3 Compose-based dialog for collecting feedback
+4. **FeedbackFormDialog**: Legacy XML-based dialog (for backward compatibility)
+5. **FeedbackTheme**: Theme system supporting Material 3 customization
+6. **FeedbackSDK**: Main SDK class that coordinates all components
+
+### UI Components
+
+- **Compose UI** (default): Modern Material 3 design with full theming support
+- **XML UI** (legacy): Traditional XML layouts with Material Components
+
+### Theme System
+
+- Configurable color schemes (light/dark)
+- Custom typography support
+- Shape customization
+- Predefined theme examples
+- Runtime theme switching
 
 ## Troubleshooting
 
