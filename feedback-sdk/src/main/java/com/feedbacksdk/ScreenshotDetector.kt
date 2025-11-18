@@ -14,7 +14,7 @@ import android.util.Log
 class ScreenshotDetector(private val context: Context) {
 
     private var contentObserver: ContentObserver? = null
-    private var screenshotListener: (() -> Unit)? = null
+    private var screenshotListener: ((Uri) -> Unit)? = null
     private var lastScreenshotTime: Long = 0
 
     companion object {
@@ -60,8 +60,9 @@ class ScreenshotDetector(private val context: Context) {
 
     /**
      * Set listener to be notified when screenshot is detected
+     * The listener receives the Uri of the detected screenshot
      */
-    fun setOnScreenshotListener(listener: () -> Unit) {
+    fun setOnScreenshotListener(listener: (Uri) -> Unit) {
         this.screenshotListener = listener
     }
 
@@ -108,8 +109,8 @@ class ScreenshotDetector(private val context: Context) {
 
                         if (isScreenshot && isRecent) {
                             lastScreenshotTime = currentTime
-                            screenshotListener?.invoke()
-                            Log.d(TAG, "Screenshot detected: $displayName")
+                            screenshotListener?.invoke(uri)
+                            Log.d(TAG, "Screenshot detected: $displayName (Uri: $uri)")
                         }
                     }
                 }

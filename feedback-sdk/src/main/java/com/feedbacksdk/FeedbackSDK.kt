@@ -2,6 +2,7 @@ package com.feedbacksdk
 
 import android.app.Activity
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import java.lang.ref.WeakReference
@@ -62,10 +63,10 @@ class FeedbackSDK private constructor() {
 
         // Initialize screenshot detector
         screenshotDetector = ScreenshotDetector(activity).apply {
-            setOnScreenshotListener {
+            setOnScreenshotListener { screenshotUri ->
                 if (isScreenshotEnabled) {
-                    Log.d(TAG, "Screenshot detected")
-                    showFeedbackForm("screenshot")
+                    Log.d(TAG, "Screenshot detected: $screenshotUri")
+                    showFeedbackForm("screenshot", screenshotUri)
                 }
             }
         }
@@ -132,10 +133,10 @@ class FeedbackSDK private constructor() {
     /**
      * Manually show the feedback form
      */
-    fun showFeedbackForm(triggerSource: String = "manual") {
+    fun showFeedbackForm(triggerSource: String = "manual", screenshotUri: Uri? = null) {
         activityRef?.get()?.let { activity ->
             if (!activity.isFinishing && !activity.isDestroyed) {
-                val dialog = FeedbackFormDialog.newInstance(triggerSource)
+                val dialog = FeedbackFormDialog.newInstance(triggerSource, screenshotUri)
                 feedbackListener?.let { listener ->
                     dialog.setFeedbackListener(listener)
                 }
