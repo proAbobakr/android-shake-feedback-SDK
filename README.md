@@ -6,9 +6,12 @@ A powerful and easy-to-use Android SDK that automatically displays a feedback fo
 
 - **Shake Detection**: Automatically detects when users shake their device
 - **Screenshot Detection**: Monitors when users take screenshots
+- **Screen Timeout Detection**: Prompts feedback when users are stuck on a screen for 2+ minutes
+- **Field Focus Timeout Detection**: Prompts feedback when users focus on a field for 30+ seconds
+- **Smart Timeout Prompts**: Optional feedback dialog with multiple action choices
 - **Beautiful Feedback Form**: Material Design feedback dialog with customizable options
 - **Easy Integration**: Simple API with minimal setup required
-- **Customizable**: Enable/disable features, customize feedback types
+- **Customizable**: Enable/disable features, customize feedback types and timeout durations
 - **Lifecycle Aware**: Properly handles Android activity lifecycle
 
 ## Installation
@@ -127,7 +130,7 @@ private fun requestPermissions() {
 
 ### Enable/Disable Features
 
-You can selectively enable or disable shake and screenshot detection:
+You can selectively enable or disable any detection feature:
 
 ```kotlin
 // Disable shake detection
@@ -136,9 +139,45 @@ feedbackSDK.setShakeEnabled(false)
 // Disable screenshot detection
 feedbackSDK.setScreenshotEnabled(false)
 
+// Disable screen timeout detection
+feedbackSDK.setScreenTimeoutEnabled(false)
+
+// Disable field focus timeout detection
+feedbackSDK.setFieldFocusTimeoutEnabled(false)
+
 // Re-enable them
 feedbackSDK.setShakeEnabled(true)
 feedbackSDK.setScreenshotEnabled(true)
+feedbackSDK.setScreenTimeoutEnabled(true)
+feedbackSDK.setFieldFocusTimeoutEnabled(true)
+```
+
+### Customize Timeout Durations
+
+You can customize the timeout durations to suit your app's needs:
+
+```kotlin
+// Set screen timeout to 3 minutes (default is 2 minutes)
+feedbackSDK.setScreenTimeoutDuration(180_000)
+
+// Set field focus timeout to 45 seconds (default is 30 seconds)
+feedbackSDK.setFieldFocusTimeoutDuration(45_000)
+```
+
+### Monitor Specific Input Fields
+
+To monitor specific input fields for focus timeout:
+
+```kotlin
+// Get the field focus timeout detector
+val fieldDetector = feedbackSDK.getFieldFocusTimeoutDetector()
+
+// Monitor specific EditText fields in your layout
+val emailField = findViewById<EditText>(R.id.etEmail)
+val passwordField = findViewById<EditText>(R.id.etPassword)
+
+fieldDetector?.monitorField(emailField)
+fieldDetector?.monitorField(passwordField)
 ```
 
 ### Manual Feedback Form
@@ -175,10 +214,21 @@ data class FeedbackData(
     val type: String,           // "Bug Report", "Feature Request", etc.
     val message: String,        // User's feedback message
     val email: String?,         // User's email (optional)
-    val triggerSource: String,  // "shake", "screenshot", or "manual"
+    val triggerSource: String,  // "shake", "screenshot", "manual", "timeout_screen_timeout", "timeout_field_timeout", "timeout_issue", or "timeout_screenshot"
     val timestamp: Long         // Unix timestamp in milliseconds
 )
 ```
+
+### Trigger Sources
+
+The SDK can trigger feedback collection from multiple sources:
+- `"shake"` - User shook their device
+- `"screenshot"` - User took a screenshot
+- `"manual"` - Manually triggered via `showFeedbackForm()`
+- `"timeout_screen_timeout"` - User was stuck on screen for 2+ minutes
+- `"timeout_field_timeout"` - User focused on a field for 30+ seconds
+- `"timeout_issue"` - User chose "Report Issue" from timeout prompt
+- `"timeout_screenshot"` - User chose "Include Screenshot" from timeout prompt
 
 ## Customization
 
@@ -232,12 +282,27 @@ The SDK includes a complete example app demonstrating all features. See the `app
 
 ## Architecture
 
-The SDK consists of four main components:
+The SDK consists of seven main components:
 
 1. **ShakeDetector**: Uses device accelerometer to detect shake gestures
 2. **ScreenshotDetector**: Monitors MediaStore for new screenshots
-3. **FeedbackFormDialog**: Material Design dialog for collecting feedback
-4. **FeedbackSDK**: Main SDK class that coordinates all components
+3. **ScreenTimeoutDetector**: Tracks how long users stay on a screen (default: 2 minutes)
+4. **FieldFocusTimeoutDetector**: Monitors how long users focus on input fields (default: 30 seconds)
+5. **FeedbackFormDialog**: Material Design dialog for collecting detailed feedback
+6. **TimeoutPromptDialog**: Smart prompt dialog offering multiple feedback options when timeout occurs
+7. **FeedbackSDK**: Main SDK class that coordinates all components
+
+### Timeout Detection Flow
+
+When a timeout is detected:
+1. **Screen Timeout**: Monitors total time on current screen → Shows timeout prompt after 2 minutes
+2. **Field Focus Timeout**: Monitors time spent on individual input fields → Shows timeout prompt after 30 seconds
+3. **Timeout Prompt**: User sees options:
+   - Send Feedback
+   - Report Issue / Complaint
+   - Include Screenshot
+   - No Thanks (dismiss)
+4. **Feedback Form**: If user chooses an action, shows detailed feedback form with appropriate context
 
 ## Troubleshooting
 
@@ -255,6 +320,13 @@ The SDK consists of four main components:
 - Verify the activity is not finishing or destroyed
 - Check logcat for error messages
 - Ensure SDK is initialized with a valid FragmentActivity
+
+### Timeout detection not triggering
+- Verify timeout detection is enabled: `setScreenTimeoutEnabled(true)` or `setFieldFocusTimeoutEnabled(true)`
+- Check timeout durations - default is 2 minutes for screen, 30 seconds for fields
+- For field focus timeout, ensure you've called `monitorField()` on your EditText fields
+- Check logcat for timeout detection logs
+- Timeout only triggers once per screen/field session
 
 ## License
 

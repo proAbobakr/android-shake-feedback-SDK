@@ -40,9 +40,28 @@ class MainActivity : AppCompatActivity(), FeedbackListener {
     private fun initializeFeedbackSDK() {
         feedbackSDK = FeedbackSDK.getInstance()
         feedbackSDK.initialize(this, this)
+
+        // Optional: Customize timeout durations
+        // feedbackSDK.setScreenTimeoutDuration(120_000) // 2 minutes (default)
+        // feedbackSDK.setFieldFocusTimeoutDuration(30_000) // 30 seconds (default)
+
+        // Optional: Enable/disable specific detection methods
+        // feedbackSDK.setShakeEnabled(true)
+        // feedbackSDK.setScreenshotEnabled(true)
+        // feedbackSDK.setScreenTimeoutEnabled(true)
+        // feedbackSDK.setFieldFocusTimeoutEnabled(true)
+
         feedbackSDK.start()
 
-        Toast.makeText(this, "Feedback SDK initialized. Try shaking or taking a screenshot!", Toast.LENGTH_LONG).show()
+        Toast.makeText(
+            this,
+            "Feedback SDK initialized!\n" +
+            "• Shake device\n" +
+            "• Take screenshot\n" +
+            "• Stay on screen 2+ min\n" +
+            "• Focus on field 30+ sec",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun requestPermissions() {
